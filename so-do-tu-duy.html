@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sơ đồ tư duy - Triển lãm Tin học: AI &amp; Kỷ nguyên số</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --dot: #cbd5e1;
+      --primary: #4338ca;
+      --primary-soft: #eef2ff;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --dot: #1e293b;
+      --primary-soft: rgba(79, 70, 229, 0.24);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      --shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header Toolbar - Gọn gàng, không bao giờ bị tràn bên phải */
+    .topbar {
+      height: 54px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; gap: 8px;
+      position: relative; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, #4338ca, #0284c7);
+      display: grid; place-items: center; color: #fff; font-size: 17px; flex-shrink: 0;
+    }
+    .brand-text h1 {
+      margin: 0; font-size: 14.5px; font-weight: 800;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .toolbar-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-2); transform: translateY(-1px); }
+    .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.btn-share {
+      background: #059669; color: #fff; border-color: #059669;
+    }
+    .btn.btn-share:hover { background: #047857; }
+
+    .filter-bar {
+      display: flex; align-items: center; gap: 2px;
+      background: var(--surface-2);
+      padding: 3px; border-radius: 9px; border: 1px solid var(--border);
+    }
+    .filter-pill {
+      border: none; background: transparent; color: var(--muted);
+      padding: 4px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .filter-pill.active {
+      background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 54px);
+      overflow: hidden;
+    }
+
+    /* Mind Map Canvas */
+    .canvas-viewport {
+      width: 100%; height: 100%;
+      position: relative; overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px);
+      background-size: 22px 22px;
+    }
+    .canvas-viewport:active { cursor: grabbing; }
+
+    .canvas-stage {
+      position: absolute; top: 0; left: 0;
+      width: 1580px; height: 700px;
+      transform-origin: 0 0;
+    }
+
+    svg.connections {
+      position: absolute; inset: 0;
+      width: 1580px; height: 700px;
+      pointer-events: none;
+    }
+
+    /* Mind Map Nodes - Thiết kế thanh thoát, hiện đại */
+    .node {
+      position: absolute;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      transition: box-shadow 0.2s, transform 0.18s, opacity 0.2s;
+      user-select: none;
+      cursor: pointer;
+    }
+    .node:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+    .node.dimmed { opacity: 0.22; }
+
+    .node-center {
+      width: 236px; padding: 18px 16px; text-align: center;
+      background: linear-gradient(145deg, #4338ca, #0284c7);
+      color: #fff; border: none; border-radius: 20px;
+      box-shadow: 0 14px 32px rgba(67, 56, 202, 0.3);
+      z-index: 5;
+    }
+    .node-center .badge-top {
+      display: inline-block; font-size: 10.5px; font-weight: 800;
+      background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 999px;
+      letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .node-center h2 { margin: 0 0 6px; font-size: 17.5px; line-height: 1.28; font-weight: 800; }
+    .node-center p { margin: 0; font-size: 12px; opacity: 0.92; line-height: 1.4; }
+
+    .node-branch {
+      width: 196px; padding: 12px 14px; z-index: 4;
+      border-left: 5px solid transparent;
+    }
+    .node-branch .branch-tag {
+      font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.4px; margin-bottom: 4px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .node-branch h3 { margin: 0 0 3px; font-size: 14.5px; line-height: 1.25; font-weight: 800; }
+    .node-branch p { margin: 0; font-size: 11.8px; color: var(--muted); line-height: 1.35; }
+    .collapse-btn {
+      width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 800;
+      cursor: pointer; display: grid; place-items: center; font-size: 12px;
+    }
+
+    /* Leaf Card: 1 ảnh/video lớn rõ ràng bên trái + văn bản thoáng bên phải */
+    .node-leaf {
+      width: 392px; height: 152px; padding: 12px; z-index: 3;
+      border-left-width: 4px;
+      display: flex; gap: 12px; align-items: stretch;
+    }
+    .leaf-visual {
+      width: 116px; height: 126px; flex-shrink: 0;
+      border-radius: 10px; overflow: hidden; position: relative;
+      border: 1px solid var(--border); background: #f8fafc;
+      cursor: pointer;
+    }
+    body.dark .leaf-visual { background: #0f172a; }
+    .leaf-visual img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.25s;
+    }
+    .leaf-visual.is-diagram img { object-fit: contain; padding: 5px; background: #fff; }
+    .leaf-visual:hover img { transform: scale(1.05); }
+
+    .visual-badge {
+      position: absolute; left: 6px; bottom: 6px;
+      background: rgba(15, 23, 42, 0.76); backdrop-filter: blur(4px);
+      color: #fff; font-size: 10.5px; font-weight: 700;
+      padding: 2.5px 7px; border-radius: 6px;
+    }
+    .play-overlay {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(15, 23, 42, 0.25);
+    }
+    .play-btn-circle {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(220, 38, 38, 0.92); color: #fff;
+      display: grid; place-items: center; font-size: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      transition: transform 0.15s;
+    }
+    .leaf-visual:hover .play-btn-circle { transform: scale(1.1); }
+
+    .leaf-visual.is-sheet {
+      background: linear-gradient(145deg, #ecfdf5, #d1fae5);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; text-align: center; padding: 8px; color: #065f46;
+    }
+    body.dark .leaf-visual.is-sheet {
+      background: rgba(16, 185, 129, 0.16); color: #a7f3d0;
+    }
+
+    .leaf-content {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .leaf-content h4 {
+      margin: 0 0 5px; font-size: 14px; font-weight: 800; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .leaf-mini-points {
+      margin: 0; padding-left: 14px;
+      font-size: 11.8px; color: var(--muted); line-height: 1.42;
+    }
+    .leaf-mini-points li { margin-bottom: 3px; }
+    .leaf-mini-points li b { color: var(--text); }
+
+    .attach-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 7.5px;
+      border-radius: 6px; border: 1px solid transparent;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      transition: 0.15s;
+    }
+    .pill:hover { filter: brightness(0.94); transform: translateY(-1px); }
+    .pill-text { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+    .pill-img { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
+    .pill-video { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .pill-sheet { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
+    body.dark .pill-text { background: rgba(79,70,229,0.24); color: #c7d2fe; border-color: rgba(129,140,248,0.4); }
+    body.dark .pill-img { background: rgba(6,182,212,0.22); color: #a5f3fc; border-color: rgba(34,211,238,0.4); }
+    body.dark .pill-video { background: rgba(239,68,68,0.22); color: #fecaca; border-color: rgba(248,113,113,0.4); }
+    body.dark .pill-sheet { background: rgba(16,185,129,0.22); color: #a7f3d0; border-color: rgba(52,211,153,0.4); }
+
+    /* Thanh điều khiển nổi gọn gàng ở giữa dưới - không đè lên thẻ */
+    .bottom-dock {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px;
+      box-shadow: var(--shadow);
+      font-size: 12px; color: var(--muted); white-space: nowrap;
+    }
+    .bottom-dock .btn { border: none; background: transparent; padding: 4px 7px; border-radius: 999px; }
+    .bottom-dock .btn:hover { background: var(--surface-2); transform: none; }
+    .dock-sep { width: 1px; height: 16px; background: var(--border); }
+
+    /* Chế độ Thẻ lớn 100% Dễ đọc */
+    .summary-view {
+      position: absolute; inset: 0; overflow-y: auto;
+      background: var(--bg); padding: 24px; display: none; z-index: 15;
+    }
+    .summary-view.active { display: block; }
+    .summary-container { max-width: 1200px; margin: 0 auto; }
+    .summary-hero {
+      background: linear-gradient(135deg, #4338ca, #0284c7);
+      color: #fff; border-radius: 16px; padding: 20px 24px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 600px) { .summary-grid { grid-template-columns: 1fr; } }
+    .summary-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .summary-card h3 { margin: 4px 0 8px; font-size: 18px; font-weight: 800; }
+    .summary-card li { font-size: 14.5px; line-height: 1.6; margin-bottom: 5px; }
+    .summary-media-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px; margin: 14px 0;
+    }
+    .summary-media-item {
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      background: var(--surface-2); cursor: pointer; transition: 0.15s;
+    }
+    .summary-media-item:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .summary-media-item img { width: 100%; height: 155px; object-fit: cover; display: block; }
+    .summary-media-item.is-diagram img { object-fit: contain; background: #fff; padding: 6px; }
+    .summary-media-caption {
+      padding: 8px 10px; font-size: 12.5px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    /* Side Drawer */
+    .drawer {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 450px; max-width: 95vw;
+      background: var(--surface); border-left: 1px solid var(--border);
+      box-shadow: -12px 0 36px rgba(15, 23, 42, 0.16);
+      z-index: 25; transform: translateX(105%);
+      transition: transform 0.22s ease;
+      display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .drawer-header h3 { margin: 2px 0 0; font-size: 17.5px; font-weight: 800; }
+    .drawer-body {
+      padding: 16px 20px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .drawer-section {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
+    }
+    .drawer-section h4 { margin: 0 0 8px; font-size: 14.5px; font-weight: 800; }
+    .drawer-section p, .drawer-section li { font-size: 14px; line-height: 1.6; color: var(--text); }
+    .drawer-section ul { margin: 6px 0 0; padding-left: 18px; }
+    .drawer-section li { margin-bottom: 6px; }
+    .media-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; margin-top: 10px;
+      cursor: pointer; transition: 0.16s;
+    }
+    .media-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .media-card img { width: 100%; height: 180px; object-fit: cover; display: block; }
+    .media-card.is-diagram img { object-fit: contain; background: #fff; padding: 8px; }
+    .media-card-meta {
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .media-card-meta strong { font-size: 13.5px; display: block; }
+    .media-card-meta span { font-size: 12px; color: var(--muted); }
+
+    /* Inline Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); color: var(--text);
+      border-radius: 18px; border: 1px solid var(--border);
+      width: 100%; max-width: 940px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.18s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-head {
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .modal-head h3 { margin: 0; font-size: 16.5px; font-weight: 800; }
+    .close-x {
+      width: 32px; height: 32px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+
+    .video-wrap { background: #000; border-radius: 12px; overflow: hidden; }
+    .video-wrap video { width: 100%; max-height: 60vh; display: block; background: #000; }
+    .lightbox-img {
+      width: 100%; max-height: 66vh; object-fit: contain;
+      border-radius: 12px; background: #ffffff; border: 1px solid var(--border); display: block;
+    }
+    .video-switcher {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Interactive Spreadsheet */
+    .sheet-toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .sheet-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table.sheet { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table.sheet th, table.sheet td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; }
+    table.sheet th { background: var(--surface-2); font-weight: 800; }
+    table.sheet td[contenteditable="true"] { background: rgba(79, 70, 229, 0.06); cursor: text; font-weight: 700; }
+    table.sheet td[contenteditable="true"]:focus { outline: 2px solid var(--primary); background: var(--surface); }
+    table.sheet tr.total-row td { background: var(--primary-soft); font-weight: 800; }
+    .mini-chart {
+      margin-top: 16px; padding: 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .bar-row {
+      display: grid; grid-template-columns: 185px 1fr 68px;
+      align-items: center; gap: 12px; margin: 8px 0; font-size: 13.5px;
+    }
+    .bar-track { height: 12px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #4338ca, #0284c7); border-radius: 999px; transition: width 0.3s ease; }
+
+    /* Share Modal */
+    .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .share-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 15px;
+    }
+    .share-card h4 { margin: 0 0 8px; font-size: 15px; }
+    .share-card p, .share-card li { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .team-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .team-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+    .input {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 13px;
+    }
+    .toast {
+      position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 9px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 200; display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🧠</div>
+      <div class="brand-text">
+        <h1>Triển lãm Tin học: Trí tuệ nhân tạo &amp; Kỷ nguyên số</h1>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <div class="filter-bar" title="Lọc theo loại tư liệu">
+        <button class="filter-pill active" data-filter="all">Tất cả</button>
+        <button class="filter-pill" data-filter="text">📝 Văn bản</button>
+        <button class="filter-pill" data-filter="image">🖼️ Ảnh (11)</button>
+        <button class="filter-pill" data-filter="video">🎬 Video (2–3p)</button>
+        <button class="filter-pill" data-filter="sheet">📊 Trang tính</button>
+      </div>
+
+      <button class="btn active" id="btnViewMap">🗺️ Sơ đồ</button>
+      <button class="btn" id="btnViewList">📖 Thẻ lớn</button>
+      <button class="btn btn-share" id="btnOpenShare">🤝 Chia sẻ</button>
+      <button class="btn" id="btnTheme" title="Đổi giao diện Sáng / Tối">🌙</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Interactive Left-Center-Right Mind Map Canvas -->
+    <div class="canvas-viewport" id="viewport">
+      <div class="canvas-stage" id="stage">
+        <svg class="connections" id="svgLinks"></svg>
+        <div id="nodesLayer"></div>
+      </div>
+
+      <!-- 1 thanh nổi gọn ở giữa dưới, không bao giờ che thẻ -->
+      <div class="bottom-dock">
+        <button class="btn" id="zoomOut" title="Thu nhỏ">➖</button>
+        <button class="btn" id="zoomReset" title="Kích thước 100%">100%</button>
+        <button class="btn" id="zoomIn" title="Phóng to">➕</button>
+        <button class="btn" id="fitScreen" title="Căn vừa màn hình">⛶ Vừa màn hình</button>
+        <span class="dock-sep"></span>
+        <span>💡 Nhấp <b>Ảnh / Video / Bảng</b> để xem trực tiếp không chuyển tab</span>
+      </div>
+    </div>
+
+    <!-- Big Card Readable View -->
+    <section class="summary-view" id="summaryView">
+      <div class="summary-container" id="summaryContent"></div>
+    </section>
+
+    <!-- Node Detail Drawer -->
+    <aside class="drawer" id="detailDrawer">
+      <div class="drawer-header">
+        <div>
+          <span id="drawerTag" style="font-size:11.5px;font-weight:800;text-transform:uppercase;"></span>
+          <h3 id="drawerTitle">Chi tiết nhánh</h3>
+        </div>
+        <button class="close-x" id="closeDrawer">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </main>
+
+  <!-- Unified Inline Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalBox">
+      <div class="modal-head">
+        <h3 id="modalTitle">Xem tài nguyên</h3>
+        <button class="close-x" id="closeModal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // KHO 4 VIDEO NGẮN TỔNG QUAN (2–3 PHÚT) VỚI THUMBNAIL FRAME THẬT RIÊNG BIỆT
+    // =========================================================================
+    const SHORT_VIDEOS = [
+      {
+        id: "vid_ai2m",
+        title: "Trí tuệ nhân tạo (AI) là gì? – Tổng quan (02:23)",
+        duration: "02:23",
+        thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Artificial_intelligence_explained_in_2_minutes_-_What_exactly_is_AI%3F.webm/500px-Artificial_intelligence_explained_in_2_minutes_-_What_exactly_is_AI%3F.webm.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/9/98/Artificial_intelligence_explained_in_2_minutes_-_What_exactly_is_AI%3F.webm",
+        desc: "Video ngắn 2 phút 23 giây giải thích khái quát Trí tuệ nhân tạo là gì, khác gì lập trình truyền thống và ứng dụng quanh ta."
+      },
+      {
+        id: "vid_genai",
+        title: "AI Tạo sinh (Generative AI) – Tổng quan (02:02)",
+        duration: "02:02",
+        thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Generative_AI_explained_in_2_minutes.webm/960px-Generative_AI_explained_in_2_minutes.webm.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Generative_AI_explained_in_2_minutes.webm",
+        desc: "Video 2 phút giới thiệu làn sóng AI tạo sinh (chatbot, tạo ảnh, hỗ trợ sáng tạo nội dung số) và những điểm cần lưu ý."
+      },
+      {
+        id: "vid_dijkstra",
+        title: "Thuật toán tìm đường Dijkstra – Bản đồ số & Xe tự lái (03:34)",
+        duration: "03:34",
+        thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Dijkstra_s_algorithm_explained.webm/960px-Dijkstra_s_algorithm_explained.webm.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/b/b4/Dijkstra_s_algorithm_explained.webm",
+        desc: "Giải thích dễ hiểu thuật toán tìm đường đi ngắn nhất trong 3 phút 34 giây — nền tảng của Google Maps, robot tự hành và định tuyến mạng."
+      },
+      {
+        id: "vid_ethics",
+        title: "Đạo đức AI & Vì sao cần AI minh bạch (01:37)",
+        duration: "01:37",
+        thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Ethics_of_AI_in_Digital_Medicine_%E2%80%93_Explanation_why_transparent_explainable_AI_is_important.webm/960px-Ethics_of_AI_in_Digital_Medicine_%E2%80%93_Explanation_why_transparent_explainable_AI_is_important.webm.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/0/08/Ethics_of_AI_in_Digital_Medicine_%E2%80%93_Explanation_why_transparent_explainable_AI_is_important.webm",
+        desc: "Video ngắn 1 phút 37 giây nêu bật tầm quan trọng của tính minh bạch, công bằng và kiểm chứng con người khi dùng AI trong đời sống."
+      }
+    ];
+
+    // =========================================================================
+    // DỮ LIỆU SƠ ĐỒ TƯ DUY TRÁI - GIỮA - PHẢI (1580x700) - KHÔNG TRÙNG THUMBNAIL
+    // =========================================================================
+    const MINDMAP_DATA = {
+      center: {
+        id: "center",
+        x: 672, y: 248,
+        title: "TRÍ TUỆ NHÂN TẠO (AI) & KỶ NGUYÊN SỐ",
+        subtitle: "Triển lãm Tin học • 11 Hình ảnh • 4 Video (2–3p) • Trang tính"
+      },
+      branches: [
+        {
+          id: "b1",
+          color: "#4338ca",
+          side: "left",
+          x: 438, y: 112,
+          tag: "Nhánh 1 • Nền tảng",
+          title: "Lịch sử & Khái niệm",
+          desc: "Từ ENIAC, Turing đến hệ thống AI.",
+          children: [
+            {
+              id: "n1_1", x: 16, y: 14,
+              title: "Lịch sử máy tính & Alan Turing",
+              thumbMode: "image",
+              shortPoints: [
+                "<b>1945–1956:</b> Máy tính ENIAC, phép thử Turing &amp; hội nghị Dartmouth.",
+                "<b>Hiện đại:</b> Siêu máy tính Frontier &amp; máy tính lượng tử IBM."
+              ],
+              texts: [
+                {
+                  heading: "Tư liệu văn bản: Các cột mốc lịch sử lớn",
+                  points: [
+                    "1945 – ENIAC: Máy tính điện tử đa năng đầu tiên ra đời.",
+                    "1950 – Phép thử Turing: Alan Turing đặt nền móng lý thuyết cho trí thông minh nhân tạo.",
+                    "1956 – Hội nghị Dartmouth: Thuật ngữ Trí tuệ nhân tạo (AI) chính thức xuất hiện.",
+                    "Ngày nay: Siêu máy tính Frontier và Máy tính lượng tử (IBM Quantum) thúc đẩy AI phát triển vượt bậc."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Chân dung Alan Turing (1951)",
+                  caption: "Alan Turing – Cha đẻ của Khoa học máy tính và Trí tuệ nhân tạo.",
+                  url: "https://upload.wikimedia.org/wikipedia/commons/f/f8/Alan_Turing_%281951%29.jpg",
+                  source: "Wikimedia Commons (Public Domain)",
+                  isDiagram: false
+                },
+                {
+                  title: "Máy tính điện tử ENIAC (1945)",
+                  caption: "Hai nữ lập trình viên tiên phong vận hành máy tính điện tử ENIAC.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Glen_Beck_and_Betty_Snyder_program_the_ENIAC_in_building_328_at_the_Ballistic_Research_Laboratory.jpg/960px-Glen_Beck_and_Betty_Snyder_program_the_ENIAC_in_building_328_at_the_Ballistic_Research_Laboratory.jpg",
+                  source: "Wikimedia Commons / U.S. Army",
+                  isDiagram: false
+                },
+                {
+                  title: "Siêu máy tính Frontier",
+                  caption: "Hệ thống siêu máy tính hiệu năng cao phục vụ nghiên cứu khoa học và AI.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Frontier_supercomputer_%2817%29.jpg/960px-Frontier_supercomputer_%2817%29.jpg",
+                  source: "Wikimedia Commons / ORNL",
+                  isDiagram: false
+                }
+              ],
+              videos: [SHORT_VIDEOS[0]],
+              sheets: []
+            },
+            {
+              id: "n1_2", x: 16, y: 184,
+              title: "Phân biệt AI – ML – Deep Learning",
+              thumbMode: "image",
+              shortPoints: [
+                "<b>Deep Learning ⊂ ML ⊂ AI:</b> Máy tự học quy luật từ dữ liệu.",
+                "<b>Quy trình Học máy:</b> Dữ liệu → Huấn luyện → Kiểm thử → Dự đoán."
+              ],
+              texts: [
+                {
+                  heading: "Tóm tắt khái niệm chuẩn Tin học",
+                  points: [
+                    "AI (Trí tuệ nhân tạo): Hệ thống mô phỏng trí thông minh con người.",
+                    "Machine Learning (Học máy): Máy tự tìm quy luật từ dữ liệu mẫu, không cần lập trình cứng.",
+                    "Deep Learning (Học sâu): Dùng mạng nơ-ron nhiều lớp xử lý ảnh, giọng nói, ngôn ngữ."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Sơ đồ AI – ML – Deep Learning",
+                  caption: "Deep Learning là tập con của Machine Learning, và Machine Learning nằm trong AI.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/AI-ML-DL.svg/960px-AI-ML-DL.svg.png",
+                  source: "Wikimedia Commons (CC BY-SA)",
+                  isDiagram: true
+                },
+                {
+                  title: "Quy trình hoạt động hệ thống Học máy",
+                  caption: "Chu trình từ chuẩn bị dữ liệu, huấn luyện mô hình đến triển khai dự đoán.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Workflow_of_a_machine-learning-based_AI_system.png/960px-Workflow_of_a_machine-learning-based_AI_system.png",
+                  source: "Wikimedia Commons (CC BY-SA)",
+                  isDiagram: true
+                }
+              ],
+              videos: [SHORT_VIDEOS[0]],
+              sheets: []
+            }
+          ]
+        },
+        {
+          id: "b2",
+          color: "#0284c7",
+          side: "left",
+          x: 438, y: 468,
+          tag: "Nhánh 2 • Cơ chế",
+          title: "Công nghệ & AI Tạo sinh",
+          desc: "Hạ tầng, mạng nơ-ron và LLM.",
+          children: [
+            {
+              id: "n2_1", x: 16, y: 364,
+              title: "Hạ tầng Dữ liệu & Mạng Nơ-ron",
+              thumbMode: "image",
+              shortPoints: [
+                "<b>Data Center &amp; Quantum:</b> Hạ tầng tính toán nuôi mô hình AI.",
+                "<b>Mạng nơ-ron:</b> Trích xuất đặc trưng ảnh &amp; tín hiệu nhiều lớp."
+              ],
+              texts: [
+                {
+                  heading: "Hạ tầng & Cơ chế xử lý của AI",
+                  points: [
+                    "Trung tâm Dữ liệu (Data Center): Lưu trữ dữ liệu lớn và cung cấp GPU huấn luyện AI.",
+                    "Mạng nơ-ron nhân tạo: Gồm lớp đầu vào, nhiều lớp ẩn và lớp đầu ra để nhận diện hình ảnh.",
+                    "Điện toán lượng tử (IBM Quantum): Hướng công nghệ tương lai giúp tăng tốc bài toán tối ưu."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Sơ đồ Mạng nơ-ron nhận diện ảnh",
+                  caption: "Tín hiệu đi qua lớp đầu vào, các lớp ẩn để phân loại hình ảnh.",
+                  url: "https://upload.wikimedia.org/wikipedia/commons/2/28/Artificial_neural_network_image_recognition.png",
+                  source: "Wikimedia Commons (CC BY-SA)",
+                  isDiagram: true
+                },
+                {
+                  title: "Trung tâm Dữ liệu (Data Center)",
+                  caption: "Hạ tầng máy chủ hiệu năng cao phục vụ huấn luyện và vận hành AI.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Datacenter.jpg/960px-Datacenter.jpg",
+                  source: "Wikimedia Commons",
+                  isDiagram: false
+                },
+                {
+                  title: "Máy tính lượng tử IBM Quantum System One",
+                  caption: "Công nghệ tính toán thế hệ mới hỗ trợ các bài toán mô phỏng phức tạp.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/IBM_Quantum_System_One.jpg/960px-IBM_Quantum_System_One.jpg",
+                  source: "Wikimedia Commons",
+                  isDiagram: false
+                }
+              ],
+              videos: [SHORT_VIDEOS[2]],
+              sheets: []
+            },
+            {
+              id: "n2_2", x: 16, y: 534,
+              title: "AI Tạo sinh & Trợ lý Ngôn ngữ",
+              thumbMode: "video",
+              shortPoints: [
+                "<b>Generative AI:</b> Tạo văn bản, mã nguồn, hình ảnh từ câu lệnh.",
+                "<b>Kỹ thuật Prompt:</b> Vai trò + Bối cảnh + Yêu cầu + Định dạng."
+              ],
+              texts: [
+                {
+                  heading: "Ứng dụng & Kỹ năng viết câu lệnh (Prompt)",
+                  points: [
+                    "AI Tạo sinh (ChatGPT, Gemini) hiểu ngữ cảnh tiếng Việt, hỗ trợ tóm tắt bài và viết code.",
+                    "Công thức Prompt chuẩn: Đặt vai trò + Nêu bối cảnh + Giao nhiệm vụ rõ ràng + Chọn định dạng."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Giao diện Mô hình Ngôn ngữ lớn (ChatGPT)",
+                  caption: "Tương tác hỏi – đáp bằng ngôn ngữ tự nhiên giữa con người và AI.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/ChatGPT.png/960px-ChatGPT.png",
+                  source: "Wikimedia Commons",
+                  isDiagram: true
+                }
+              ],
+              videos: [SHORT_VIDEOS[1]],
+              sheets: []
+            }
+          ]
+        },
+        {
+          id: "b3",
+          color: "#059669",
+          side: "right",
+          x: 946, y: 112,
+          tag: "Nhánh 3 • Thực tiễn",
+          title: "Ứng dụng Đời sống",
+          desc: "Robot thông minh & Xe tự hành.",
+          children: [
+            {
+              id: "n3_1", x: 1172, y: 14,
+              title: "Robot thông minh & Giáo dục STEM",
+              thumbMode: "image",
+              shortPoints: [
+                "<b>Robot Nao &amp; Atlas:</b> Giao tiếp giọng nói, vận động linh hoạt.",
+                "<b>Robot Spot:</b> Leo địa hình phức tạp, hỗ trợ cứu hộ an toàn."
+              ],
+              texts: [
+                {
+                  heading: "Vai trò của Robot tích hợp AI",
+                  points: [
+                    "Robot hình người Nao: Công cụ thực hành lập trình STEM và giao tiếp tự nhiên.",
+                    "Robot hình người Atlas & Robot bốn chân Spot (Boston Dynamics): Giữ thăng bằng, tiếp cận khu vực nguy hiểm, hỗ trợ cứu nạn."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Robot hình người Nao",
+                  caption: "Robot giáo dục nhận diện khuôn mặt, giọng nói và lập trình Python.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Nao_humanoid_robot.jpg/960px-Nao_humanoid_robot.jpg",
+                  source: "Wikimedia Commons",
+                  isDiagram: false
+                },
+                {
+                  title: "Robot bốn chân Spot (Boston Dynamics)",
+                  caption: "Di chuyển tự động trên địa hình phức tạp nhờ cảm biến và AI.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Spot_by_Boston_Dynamics.jpg/960px-Spot_by_Boston_Dynamics.jpg",
+                  source: "Wikimedia Commons",
+                  isDiagram: false
+                },
+                {
+                  title: "Robot hình người Atlas (Boston Dynamics)",
+                  caption: "Robot hai chân thế hệ mới có khả năng giữ thăng bằng và thao tác linh hoạt.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Boston_Dynamics_Atlas_%281%29.jpg/960px-Boston_Dynamics_Atlas_%281%29.jpg",
+                  source: "Wikimedia Commons",
+                  isDiagram: false
+                }
+              ],
+              videos: [SHORT_VIDEOS[0]],
+              sheets: []
+            },
+            {
+              id: "n3_2", x: 1172, y: 184,
+              title: "Xe tự hành & Thuật toán dẫn đường",
+              thumbMode: "video",
+              shortPoints: [
+                "<b>Xe tự lái Waymo:</b> Cảm biến LiDAR 360° + Deep Learning.",
+                "<b>Thuật toán Dijkstra:</b> Tìm đường ngắn nhất trên bản đồ số."
+              ],
+              texts: [
+                {
+                  heading: "Giao thông thông minh & Ứng dụng Tin học",
+                  points: [
+                    "Xe tự lái kết hợp radar, LiDAR và học sâu để nhận biết người đi bộ, biển báo giao thông.",
+                    "Thuật toán Dijkstra (tìm đường ngắn nhất) là nền tảng định tuyến cho bản đồ số và xe tự hành."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Xe tự lái Waymo tại San Francisco",
+                  caption: "Hệ thống camera và LiDAR 360° giúp xe quan sát toàn cảnh đường phố.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Waymo_Jaguar_I-Pace_in_San_Francisco_2023_dllu.jpg/960px-Waymo_Jaguar_I-Pace_in_San_Francisco_2023_dllu.jpg",
+                  source: "Wikimedia Commons",
+                  isDiagram: false
+                }
+              ],
+              videos: [SHORT_VIDEOS[2]],
+              sheets: []
+            }
+          ]
+        },
+        {
+          id: "b4",
+          color: "#d97706",
+          side: "right",
+          x: 946, y: 468,
+          tag: "Nhánh 4 • Số liệu & Đạo đức",
+          title: "Trang tính & Đạo đức AI",
+          desc: "Khảo sát 120 HS, an toàn & chia sẻ.",
+          children: [
+            {
+              id: "n4_1", x: 1172, y: 364,
+              title: "Trang tính: Khảo sát & Dự toán",
+              thumbMode: "sheet",
+              shortPoints: [
+                "<b>Khảo sát 120 HS:</b> ChatGPT (80%), Gemini (70%), Canva AI (60%).",
+                "<b>Tương tác trực tiếp:</b> Sửa số liệu tự tính tổng &amp; xuất file <b>.CSV</b>."
+              ],
+              texts: [
+                {
+                  heading: "Ý nghĩa số liệu Trang tính trưng bày",
+                  points: [
+                    "Bảng 1: Thống kê thói quen và điểm hữu ích (TB 8.7/10) của 5 công cụ AI với 120 học sinh.",
+                    "Bảng 2: Bảng phân công nhiệm vụ, tiến độ và dự toán kinh phí (250.000đ) của nhóm."
+                  ]
+                }
+              ],
+              images: [],
+              videos: [],
+              sheets: [
+                {
+                  id: "sheet_survey",
+                  title: "Khảo sát AI (120 HS)"
+                },
+                {
+                  id: "sheet_plan",
+                  title: "Kế hoạch nhóm"
+                }
+              ]
+            },
+            {
+              id: "n4_2", x: 1172, y: 534,
+              title: "Đạo đức số & Chia sẻ cùng nhóm",
+              thumbMode: "video",
+              shortPoints: [
+                "<b>NÊN / KHÔNG:</b> Kiểm chứng thông tin, không đạo văn hay lộ mật khẩu.",
+                "<b>Chia sẻ nhóm:</b> Gửi file HTML qua Zalo/Drive hoặc xuất JSON, mã QR."
+              ],
+              texts: [
+                {
+                  heading: "Quy tắc sử dụng AI có trách nhiệm",
+                  points: [
+                    "NÊN: Dùng AI để gợi ý ý tưởng, giải thích bài khó, kiểm tra lỗi lập trình.",
+                    "NÊN: Kiểm chứng thông tin với sách giáo khoa để tránh lỗi 'ảo giác' của AI.",
+                    "KHÔNG: Sao chép nguyên văn bài làm của AI nộp bài hoặc nhập dữ liệu cá nhân nhạy cảm."
+                  ]
+                },
+                {
+                  heading: "Cách nhóm chia sẻ Sơ đồ tư duy",
+                  points: [
+                    "Gửi trực tiếp file HTML qua Zalo / Google Drive (mở bằng trình duyệt là xem & phát video ngay).",
+                    "Bấm nút '🤝 Chia sẻ' ở góc trên để tạo tin nhắn phân công hoặc xuất file JSON."
+                  ]
+                }
+              ],
+              images: [
+                {
+                  title: "Quy trình AI minh bạch & có trách nhiệm",
+                  caption: "Đảm bảo dữ liệu sạch, công bằng và có sự giám sát của con người.",
+                  url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Workflow_of_a_machine-learning-based_AI_system.png/960px-Workflow_of_a_machine-learning-based_AI_system.png",
+                  source: "Wikimedia Commons (CC BY-SA)",
+                  isDiagram: true
+                }
+              ],
+              videos: [SHORT_VIDEOS[3]],
+              sheets: []
+            }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // DỮ LIỆU 2 TRANG TÍNH TƯƠNG TÁC
+    // =========================================================================
+    const SPREADSHEETS = {
+      sheet_survey: {
+        title: "Bảng khảo sát mức độ sử dụng công cụ AI của Học sinh (n = 120)",
+        columns: ["Công cụ AI", "Mục đích chính", "Số HS dùng", "Tỉ lệ (%)", "Điểm hữu ích (/10)"],
+        editableCols: [2, 4],
+        rows: [
+          ["ChatGPT / OpenAI", "Hỏi đáp, tóm tắt bài", 96, 0, 8.8],
+          ["Google Gemini", "Tìm ý tưởng, viết code", 84, 0, 9.0],
+          ["Canva AI", "Thiết kế poster triển lãm", 72, 0, 8.6],
+          ["Grammarly / Dịch AI", "Luyện viết tiếng Anh", 54, 0, 8.2],
+          ["GitHub Copilot", "Gợi ý lập trình Python/Web", 38, 0, 8.9]
+        ],
+        totalStudents: 120,
+        chartCol: 2,
+        unit: "HS"
+      },
+      sheet_plan: {
+        title: "Bảng phân công & Dự toán gian hàng Triển lãm Tin học",
+        columns: ["Hạng mục trưng bày", "Phụ trách", "Loại tư liệu", "Tiến độ (%)", "Kinh phí (VNĐ)"],
+        editableCols: [3, 4],
+        rows: [
+          ["In Poster Sơ đồ tư duy khổ A0", "Nguyễn Minh Anh", "Hình ảnh + Văn bản", 100, 120000],
+          ["Màn hình chiếu 4 Video ngắn (2–3p)", "Trần Quốc Bảo", "Video trực tiếp", 95, 0],
+          ["Bảng khảo sát & Trang tính", "Lê Thảo Vy", "Trang tính CSV", 100, 30000],
+          ["Thẻ mã QR quét xem Sơ đồ HTML", "Phạm Gia Huy", "Link chia sẻ", 95, 25000],
+          ["Trang trí gian hàng & Mô hình", "Cả nhóm", "Vật liệu tái chế", 90, 75000]
+        ],
+        chartCol: 3,
+        unit: "%"
+      }
+    };
+
+    // =========================================================================
+    // TRẠNG THÁI & PAN/ZOOM (Chừa 44px dưới đáy để dock không che thẻ)
+    // =========================================================================
+    let state = {
+      scale: 0.82,
+      panX: 16,
+      panY: 8,
+      filter: "all",
+      collapsed: {},
+      team: JSON.parse(localStorage.getItem("tlth_team") || "null") || [
+        { name: "Nguyễn Minh Anh", role: "Nhóm trưởng & Thiết kế sơ đồ" },
+        { name: "Trần Quốc Bảo", role: "Sưu tầm 4 Video (2–3p) & 11 Ảnh" },
+        { name: "Lê Thảo Vy", role: "Khảo sát & Làm Trang tính" },
+        { name: "Phạm Gia Huy", role: "Thuyết trình & Chia sẻ QR" }
+      ]
+    };
+
+    const viewport = document.getElementById("viewport");
+    const stage = document.getElementById("stage");
+    const nodesLayer = document.getElementById("nodesLayer");
+    const svgLinks = document.getElementById("svgLinks");
+    const detailDrawer = document.getElementById("detailDrawer");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function applyTransform() {
+      stage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+      document.getElementById("zoomReset").textContent = `${Math.round(state.scale * 100)}%`;
+    }
+
+    function fitToScreen() {
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight - 44; // Chừa chỗ cho thanh điều khiển ở giữa dưới
+      const sx = vw / 1580;
+      const sy = vh / 700;
+      state.scale = Math.max(0.55, Math.min(1.12, Math.min(sx, sy) * 0.96));
+      state.panX = (vw - 1580 * state.scale) / 2;
+      state.panY = Math.max(6, (vh - 700 * state.scale) / 2);
+      applyTransform();
+    }
+
+    // Pan & Zoom
+    let isPanning = false, startX = 0, startY = 0;
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".node") || e.target.closest(".bottom-dock")) return;
+      isPanning = true;
+      startX = e.clientX - state.panX;
+      startY = e.clientY - state.panY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isPanning) return;
+      state.panX = e.clientX - startX;
+      state.panY = e.clientY - startY;
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => { isPanning = false; });
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      const nextScale = Math.max(0.5, Math.min(1.6, state.scale * factor));
+      state.panX = mx - (mx - state.panX) * (nextScale / state.scale);
+      state.panY = my - (my - state.panY) * (nextScale / state.scale);
+      state.scale = nextScale;
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById("zoomIn").onclick = () => { state.scale = Math.min(1.6, state.scale * 1.12); applyTransform(); };
+    document.getElementById("zoomOut").onclick = () => { state.scale = Math.max(0.5, state.scale * 0.88); applyTransform(); };
+    document.getElementById("zoomReset").onclick = () => {
+      state.scale = 1.0;
+      state.panX = Math.max(10, (viewport.clientWidth - 1580) / 2);
+      state.panY = Math.max(10, (viewport.clientHeight - 700) / 2);
+      applyTransform();
+    };
+    document.getElementById("fitScreen").onclick = fitToScreen;
+
+    // =========================================================================
+    // VẼ SƠ ĐỒ TƯ DUY TRÁI - GIỮA - PHẢI
+    // =========================================================================
+    function leafMatchesFilter(leaf) {
+      if (state.filter === "all") return true;
+      if (state.filter === "text") return leaf.texts && leaf.texts.length > 0;
+      if (state.filter === "image") return leaf.images && leaf.images.length > 0;
+      if (state.filter === "video") return leaf.videos && leaf.videos.length > 0;
+      if (state.filter === "sheet") return leaf.sheets && leaf.sheets.length > 0;
+      return true;
+    }
+
+    function createCurvePath(x1, y1, x2, y2, color, width = 2.8) {
+      const dx = Math.abs(x2 - x1) * 0.52;
+      const c1x = x1 < x2 ? x1 + dx : x1 - dx;
+      const c2x = x1 < x2 ? x2 - dx : x2 + dx;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M ${x1} ${y1} C ${c1x} ${y1}, ${c2x} ${y2}, ${x2} ${y2}`);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", color);
+      path.setAttribute("stroke-width", width);
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("opacity", "0.65");
+      return path;
+    }
+
+    function renderMindMap() {
+      nodesLayer.innerHTML = "";
+      svgLinks.innerHTML = "";
+
+      const c = MINDMAP_DATA.center;
+      const centerEl = document.createElement("div");
+      centerEl.className = "node node-center";
+      centerEl.style.left = c.x + "px";
+      centerEl.style.top = c.y + "px";
+      centerEl.innerHTML = `
+        <div class="badge-top">Chủ đề trung tâm</div>
+        <h2>${c.title}</h2>
+        <p>${c.subtitle}</p>
+        <div style="margin-top:10px;">
+          <span class="pill" style="background:rgba(255,255,255,0.22);color:#fff;border-color:rgba(255,255,255,0.4);" onclick="event.stopPropagation();openShortVideoByIdx(0)">▶ Xem Video AI (02:23)</span>
+        </div>
+      `;
+      centerEl.onclick = () => openOverviewDrawer();
+      nodesLayer.appendChild(centerEl);
+
+      const cx = c.x + 118;
+      const cy = c.y + 96;
+
+      MINDMAP_DATA.branches.forEach((b) => {
+        const isCollapsed = !!state.collapsed[b.id];
+        const bx = b.side === "left" ? b.x + 196 : b.x;
+        const by = b.y + 52;
+        svgLinks.appendChild(createCurvePath(cx, cy, bx, by, b.color, 3.4));
+
+        const bEl = document.createElement("div");
+        bEl.className = "node node-branch";
+        bEl.style.left = b.x + "px";
+        bEl.style.top = b.y + "px";
+        bEl.style.borderLeftColor = b.color;
+        bEl.innerHTML = `
+          <div class="branch-tag" style="color:${b.color}">
+            <span>${b.tag}</span>
+            <button class="collapse-btn" title="Thu gọn / Mở rộng">${isCollapsed ? "+" : "−"}</button>
+          </div>
+          <h3>${b.title}</h3>
+          <p>${b.desc}</p>
+        `;
+        bEl.querySelector(".collapse-btn").onclick = (e) => {
+          e.stopPropagation();
+          state.collapsed[b.id] = !state.collapsed[b.id];
+          renderMindMap();
+        };
+        bEl.onclick = () => openBranchDrawer(b);
+        nodesLayer.appendChild(bEl);
+
+        if (isCollapsed) return;
+
+        b.children.forEach((leaf) => {
+          const lx = b.side === "left" ? leaf.x + 392 : leaf.x;
+          const ly = leaf.y + 76;
+          const parentEdgeX = b.side === "left" ? b.x : b.x + 196;
+          svgLinks.appendChild(createCurvePath(parentEdgeX, by, lx, ly, b.color, 2.3));
+
+          const lEl = document.createElement("div");
+          const matched = leafMatchesFilter(leaf);
+          lEl.className = "node node-leaf" + (matched ? "" : " dimmed");
+          lEl.style.left = leaf.x + "px";
+          lEl.style.top = leaf.y + "px";
+          lEl.style.borderLeftColor = b.color;
+
+          // 1 hình đại diện duy nhất rõ nét (không lặp hình!)
+          let visualHtml = "";
+          if (leaf.thumbMode === "video" && leaf.videos?.length) {
+            const vid = leaf.videos[0];
+            visualHtml = `
+              <div class="leaf-visual" data-kind="vid" title="Nhấp phát video: ${vid.title}">
+                <img src="${vid.thumb}" alt="${vid.title}" referrerpolicy="no-referrer" loading="lazy" />
+                <div class="play-overlay"><div class="play-btn-circle">▶</div></div>
+                <div class="visual-badge">▶ ${vid.duration}</div>
+              </div>
+            `;
+          } else if (leaf.thumbMode === "image" && leaf.images?.length) {
+            const img = leaf.images[0];
+            visualHtml = `
+              <div class="leaf-visual ${img.isDiagram ? "is-diagram" : ""}" data-kind="img" title="Nhấp xem ảnh: ${img.title}">
+                <img src="${img.url}" alt="${img.title}" referrerpolicy="no-referrer" loading="lazy" />
+                ${leaf.images.length > 1 ? `<div class="visual-badge">🖼️ ${leaf.images.length} ảnh</div>` : ""}
+              </div>
+            `;
+          } else if (leaf.thumbMode === "sheet") {
+            visualHtml = `
+              <div class="leaf-visual is-sheet" data-kind="sheet" title="Nhấp mở Trang tính">
+                <div style="font-size:30px;">📊</div>
+                <strong style="font-size:12px;line-height:1.25;">2 Bảng<br/>Trang tính</strong>
+                <span style="font-size:10.5px;opacity:0.85;">Xuất .CSV</span>
+              </div>
+            `;
+          }
+
+          lEl.innerHTML = `
+            ${visualHtml}
+            <div class="leaf-content">
+              <div>
+                <h4>${leaf.title}</h4>
+                <ul class="leaf-mini-points">
+                  ${leaf.shortPoints.map(pt => `<li>${pt}</li>`).join("")}
+                </ul>
+              </div>
+              <div class="attach-pills">
+                ${leaf.texts?.length ? `<span class="pill pill-text" data-act="text">📝 Chữ</span>` : ""}
+                ${leaf.images?.length ? `<span class="pill pill-img" data-act="image">🖼️ Ảnh (${leaf.images.length})</span>` : ""}
+                ${leaf.videos?.length ? `<span class="pill pill-video" data-act="video">▶ Video</span>` : ""}
+                ${leaf.sheets?.length ? `<span class="pill pill-sheet" data-act="sheet">📊 Bảng (${leaf.sheets.length})</span>` : ""}
+              </div>
+            </div>
+          `;
+
+          const vis = lEl.querySelector(".leaf-visual");
+          if (vis) {
+            vis.onclick = (e) => {
+              e.stopPropagation();
+              const k = vis.dataset.kind;
+              if (k === "img") openImageModal(leaf.images[0]);
+              if (k === "vid") openVideoModal(leaf.videos[0]);
+              if (k === "sheet") openSheetModal(leaf.sheets[0].id);
+            };
+          }
+
+          lEl.querySelectorAll(".pill").forEach((pill) => {
+            pill.onclick = (e) => {
+              e.stopPropagation();
+              const act = pill.dataset.act;
+              if (act === "text") openLeafDrawer(b, leaf);
+              else if (act === "image") openImageModal(leaf.images[0]);
+              else if (act === "video") openVideoModal(leaf.videos[0]);
+              else if (act === "sheet") openSheetModal(leaf.sheets[0].id);
+            };
+          });
+
+          lEl.onclick = () => openLeafDrawer(b, leaf);
+          nodesLayer.appendChild(lEl);
+        });
+      });
+    }
+
+    // =========================================================================
+    // DRAWER CHI TIẾT
+    // =========================================================================
+    window.openNodeMedia = (bid, lid, kind, idx) => {
+      const b = MINDMAP_DATA.branches.find(x => x.id === bid);
+      const l = b && b.children.find(x => x.id === lid);
+      if (!l) return;
+      if (kind === "image") openImageModal(l.images[idx]);
+      if (kind === "video") openVideoModal(l.videos[idx]);
+    };
+
+    window.openLeafDrawerById = (bid, lid) => {
+      const b = MINDMAP_DATA.branches.find(x => x.id === bid);
+      const l = b.children.find(x => x.id === lid);
+      openLeafDrawer(b, l);
+    };
+
+    function openOverviewDrawer() {
+      document.getElementById("drawerTag").textContent = "Tổng quan Triển lãm";
+      document.getElementById("drawerTag").style.color = "var(--primary)";
+      document.getElementById("drawerTitle").textContent = MINDMAP_DATA.center.title;
+      document.getElementById("drawerBody").innerHTML = `
+        <div class="drawer-section">
+          <h4>🎯 Góc nhìn bao quát của gian hàng</h4>
+          <p>Trình bày cô đọng về <b>Trí tuệ nhân tạo (AI) trong Kỷ nguyên số</b>: 11 hình ảnh trực quan, 4 video ngắn (2–3 phút) phát trực tiếp, văn bản súc tích và 2 trang tính tương tác.</p>
+        </div>
+        <div class="drawer-section">
+          <h4>🎬 4 Video ngắn (1.5 – 3.5 phút) phát trực tiếp</h4>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            ${SHORT_VIDEOS.map((v, i) => `
+              <button class="btn" style="justify-content:flex-start;text-align:left;white-space:normal;" onclick="openShortVideoByIdx(${i})">▶ ${v.title}</button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="drawer-section">
+          <h4>📊 Trang tính tương tác</h4>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <button class="btn" onclick="openSheetModal('sheet_survey')">📊 Bảng khảo sát AI (120 HS)</button>
+            <button class="btn" onclick="openSheetModal('sheet_plan')">📋 Bảng phân công &amp; Dự toán</button>
+          </div>
+        </div>
+      `;
+      detailDrawer.classList.add("open");
+    }
+
+    function openBranchDrawer(branch) {
+      document.getElementById("drawerTag").textContent = branch.tag;
+      document.getElementById("drawerTag").style.color = branch.color;
+      document.getElementById("drawerTitle").textContent = branch.title;
+      document.getElementById("drawerBody").innerHTML = `
+        <div class="drawer-section">
+          <h4>📌 Nội dung nhánh</h4>
+          <p>${branch.desc}</p>
+        </div>
+        ${branch.children.map(leaf => `
+          <div class="drawer-section" style="cursor:pointer" onclick="openLeafDrawerById('${branch.id}','${leaf.id}')">
+            <h4>🔹 ${leaf.title}</h4>
+            <ul>${leaf.shortPoints.map(pt => `<li>${pt}</li>`).join("")}</ul>
+          </div>
+        `).join("")}
+      `;
+      detailDrawer.classList.add("open");
+    }
+
+    function openLeafDrawer(branch, leaf) {
+      document.getElementById("drawerTag").textContent = branch.title;
+      document.getElementById("drawerTag").style.color = branch.color;
+      document.getElementById("drawerTitle").textContent = leaf.title;
+
+      let html = "";
+      (leaf.texts || []).forEach(t => {
+        html += `
+          <div class="drawer-section">
+            <h4>📝 ${t.heading}</h4>
+            <ul>${t.points.map(p => `<li>${p}</li>`).join("")}</ul>
+          </div>
+        `;
+      });
+
+      if (leaf.images?.length) {
+        html += `<div class="drawer-section"><h4>🖼️ Hình ảnh đính kèm (${leaf.images.length} ảnh — nhấp phóng to)</h4>`;
+        leaf.images.forEach((img, idx) => {
+          html += `
+            <div class="media-card ${img.isDiagram ? "is-diagram" : ""}" onclick="openNodeMedia('${branch.id}','${leaf.id}','image',${idx})">
+              <img src="${img.url}" alt="${img.title}" referrerpolicy="no-referrer" />
+              <div class="media-card-meta">
+                <div><strong>${img.title}</strong><span>${img.source}</span></div>
+                <span class="pill pill-img">🔍 Phóng to</span>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      if (leaf.videos?.length) {
+        html += `<div class="drawer-section"><h4>🎬 Video ngắn đính kèm (phát ngay không chuyển tab)</h4>`;
+        leaf.videos.forEach((vid, idx) => {
+          html += `
+            <div class="media-card" onclick="openNodeMedia('${branch.id}','${leaf.id}','video',${idx})">
+              <img src="${vid.thumb}" alt="${vid.title}" referrerpolicy="no-referrer" />
+              <div class="media-card-meta">
+                <div><strong>▶ ${vid.title}</strong><span>Thời lượng: ${vid.duration}</span></div>
+                <span class="pill pill-video">Phát ngay</span>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      if (leaf.sheets?.length) {
+        html += `<div class="drawer-section"><h4>📊 Trang tính đính kèm</h4><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">`;
+        leaf.sheets.forEach(s => {
+          html += `<button class="btn" onclick="openSheetModal('${s.id}')">📊 ${s.title}</button>`;
+        });
+        html += `</div></div>`;
+      }
+
+      document.getElementById("drawerBody").innerHTML = html;
+      detailDrawer.classList.add("open");
+    }
+
+    document.getElementById("closeDrawer").onclick = () => detailDrawer.classList.remove("open");
+
+    // =========================================================================
+    // MODALS TRỰC TIẾP TRÊN TRANG (KHÔNG CHUYỂN TAB)
+    // =========================================================================
+    function openModal(title, html) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = html;
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      const vid = document.querySelector("#modalBody video");
+      if (vid) { vid.pause(); vid.removeAttribute("src"); }
+      modalBackdrop.classList.remove("open");
+    }
+    document.getElementById("closeModal").onclick = closeModal;
+    modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+    window.openShortVideoByIdx = (idx) => openVideoModal(SHORT_VIDEOS[idx]);
+
+    window.openVideoModal = function(vid) {
+      openModal(`🎬 ${vid.title}`, `
+        <div class="video-wrap">
+          <video controls autoplay playsinline preload="metadata" referrerpolicy="no-referrer" poster="${vid.thumb}">
+            <source src="${vid.url}" type="video/webm" />
+            Trình duyệt chưa hỗ trợ phát WebM trực tiếp.
+          </video>
+        </div>
+        <div style="margin-top:14px;">
+          <strong style="font-size:16px;">${vid.title}</strong>
+          <p style="margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.55;">${vid.desc}</p>
+        </div>
+        <div class="video-switcher">
+          <span style="font-size:13px;font-weight:700;color:var(--muted);align-self:center;">Chuyển nhanh video ngắn khác (2–3 phút):</span>
+          ${SHORT_VIDEOS.map((v, i) => `
+            <button class="pill ${v.id === vid.id ? "pill-text" : "pill-video"}" onclick="openShortVideoByIdx(${i})">
+              ${v.id === vid.id ? "● Đang phát:" : "▶"} ${v.title.split("–")[0].trim()}
+            </button>
+          `).join("")}
+        </div>
+      `);
+    };
+
+    window.openImageModal = function(img) {
+      openModal(`🖼️ ${img.title}`, `
+        <img class="lightbox-img" src="${img.url}" alt="${img.title}" referrerpolicy="no-referrer" />
+        <div style="margin-top:14px;">
+          <strong style="font-size:16px;">${img.title}</strong>
+          <p style="margin:6px 0 4px;font-size:14px;color:var(--muted);line-height:1.55;">${img.caption}</p>
+          <span style="font-size:12.5px;color:var(--muted);">Nguồn tư liệu: ${img.source}</span>
+        </div>
+      `);
+    };
+
+    // =========================================================================
+    // TRANG TÍNH TƯƠNG TÁC + XUẤT FILE CSV
+    // =========================================================================
+    window.openSheetModal = function(sheetId) {
+      const sheet = SPREADSHEETS[sheetId];
+      if (!sheet) return;
+
+      function renderSheetBody() {
+        const isSurvey = sheetId === "sheet_survey";
+        let sumCol2 = 0, sumCol4 = 0;
+
+        if (isSurvey) {
+          sheet.rows.forEach(r => {
+            r[3] = ((Number(r[2]) / sheet.totalStudents) * 100).toFixed(1);
+            sumCol2 += Number(r[2]) || 0;
+            sumCol4 += Number(r[4]) || 0;
+          });
+        } else {
+          sheet.rows.forEach(r => {
+            sumCol2 += Number(r[3]) || 0;
+            sumCol4 += Number(r[4]) || 0;
+          });
+        }
+
+        const avgProgress = (sumCol2 / sheet.rows.length).toFixed(0);
+        const avgScore = (sumCol4 / sheet.rows.length).toFixed(1);
+        const maxVal = Math.max(...sheet.rows.map(r => Number(r[sheet.chartCol]) || 1), 1);
+
+        const bodyHtml = `
+          <div class="sheet-toolbar">
+            <span style="font-size:13px;color:var(--muted);">💡 Nhấp vào ô màu nhạt để chỉnh sửa trực tiếp — Tổng &amp; Biểu đồ tự tính lại ngay.</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="openSheetModal('${isSurvey ? "sheet_plan" : "sheet_survey"}')">
+                🔄 Xem ${isSurvey ? "Bảng phân công" : "Bảng khảo sát"}
+              </button>
+              <button class="btn btn-share" onclick="downloadCSV('${sheetId}')">
+                ⬇️ Tải file .CSV (Excel / Sheets)
+              </button>
+            </div>
+          </div>
+
+          <div class="sheet-table-wrap">
+            <table class="sheet" id="activeSheetTable">
+              <thead>
+                <tr>${sheet.columns.map(c => `<th>${c}</th>`).join("")}</tr>
+              </thead>
+              <tbody>
+                ${sheet.rows.map((row, rIdx) => `
+                  <tr>
+                    ${row.map((cell, cIdx) => {
+                      const editable = sheet.editableCols.includes(cIdx);
+                      const displayVal = (!isSurvey && cIdx === 4) ? Number(cell).toLocaleString("vi-VN") : cell;
+                      return `<td ${editable ? `contenteditable="true" data-r="${rIdx}" data-c="${cIdx}"` : ""}>${displayVal}</td>`;
+                    }).join("")}
+                  </tr>
+                `).join("")}
+                <tr class="total-row">
+                  ${isSurvey ? `
+                    <td>TỔNG / TRUNG BÌNH</td>
+                    <td>${sheet.totalStudents} HS khảo sát</td>
+                    <td>${sumCol2} lượt</td>
+                    <td>100%</td>
+                    <td>TB: ${avgScore} / 10</td>
+                  ` : `
+                    <td>TỔNG CỘNG</td>
+                    <td>4 thành viên</td>
+                    <td>4 loại tư liệu</td>
+                    <td>TB: ${avgProgress}%</td>
+                    <td>${sumCol4.toLocaleString("vi-VN")} đ</td>
+                  `}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mini-chart">
+            <strong style="font-size:14px;">📈 Biểu đồ trực quan từ số liệu Trang tính</strong>
+            ${sheet.rows.map(r => {
+              const v = Number(r[sheet.chartCol]) || 0;
+              const pct = Math.min(100, Math.round((v / maxVal) * 100));
+              return `
+                <div class="bar-row">
+                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r[0]}</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                  <strong style="text-align:right;">${v} ${sheet.unit}</strong>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        openModal(`📊 ${sheet.title}`, bodyHtml);
+
+        document.querySelectorAll('#activeSheetTable td[contenteditable="true"]').forEach(td => {
+          td.addEventListener("blur", () => {
+            const r = Number(td.dataset.r);
+            const c = Number(td.dataset.c);
+            const raw = td.textContent.replace(/[^\d.]/g, "");
+            const val = parseFloat(raw);
+            if (!isNaN(val)) {
+              sheet.rows[r][c] = val;
+              renderSheetBody();
+              showToast("Đã cập nhật công thức trang tính!");
+            }
+          });
+        });
+      }
+      renderSheetBody();
+    };
+
+    window.downloadCSV = function(sheetId) {
+      const sheet = SPREADSHEETS[sheetId];
+      const lines = [sheet.columns, ...sheet.rows].map(row =>
+        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+      );
+      const csv = "\uFEFF" + lines.join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${sheetId}.csv`;
+      a.click();
+      showToast("Đã tải file .CSV! Mở bằng Excel hoặc Google Sheets.");
+    };
+
+    // =========================================================================
+    // CHIA SẺ VỚI CÁC BẠN CÙNG NHÓM
+    // =========================================================================
+    document.getElementById("btnOpenShare").onclick = openShareModal;
+
+    function openShareModal() {
+      function renderTeamRows() {
+        return state.team.map((m, i) => `
+          <div class="team-row">
+            <input class="input" value="${m.name}" placeholder="Tên thành viên" onchange="updateTeam(${i}, 'name', this.value)" />
+            <input class="input" value="${m.role}" placeholder="Nhiệm vụ phụ trách" onchange="updateTeam(${i}, 'role', this.value)" />
+            <button class="btn" onclick="removeTeam(${i})" title="Xóa">🗑️</button>
+          </div>
+        `).join("");
+      }
+
+      openModal("🤝 Chia sẻ Sơ đồ tư duy với các bạn cùng nhóm", `
+        <div class="share-grid">
+          <div class="share-card">
+            <h4>1️⃣ Danh sách &amp; Phân công nhóm</h4>
+            <p>Cập nhật tên và nhiệm vụ từng thành viên trong nhóm:</p>
+            <div class="team-list" id="teamList">${renderTeamRows()}</div>
+            <button class="btn" onclick="addTeamMember()">➕ Thêm thành viên</button>
+          </div>
+
+          <div class="share-card">
+            <h4>2️⃣ Cách chia sẻ thuận tiện nhất cho nhóm</h4>
+            <ul style="padding-left:18px;margin:8px 0;">
+              <li><b>Gửi trực tiếp file HTML qua Zalo / Google Drive:</b> Tất cả chữ, 11 ảnh, 4 video (2–3p) và trang tính gói gọn trong 1 file duy nhất — mở bằng trình duyệt là xem ngay.</li>
+              <li><b>Tạo mã QR tại gian hàng:</b> Tải file lên Google Drive (quyền xem) hoặc GitHub Pages để tạo mã QR cho khách tham quan quét xem trực tiếp.</li>
+            </ul>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+              <button class="btn btn-share" onclick="copyGroupSummary()">📋 Sao chép nội dung gửi Zalo</button>
+              <button class="btn" onclick="exportProjectJSON()">💾 Xuất file dữ liệu (.JSON)</button>
+              <button class="btn" onclick="copyShareStateLink()">🔗 Sao chép link nhóm</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    window.updateTeam = (i, key, val) => {
+      state.team[i][key] = val;
+      localStorage.setItem("tlth_team", JSON.stringify(state.team));
+    };
+    window.addTeamMember = () => {
+      state.team.push({ name: "Thành viên mới", role: "Hỗ trợ triển lãm" });
+      localStorage.setItem("tlth_team", JSON.stringify(state.team));
+      openShareModal();
+    };
+    window.removeTeam = (i) => {
+      state.team.splice(i, 1);
+      localStorage.setItem("tlth_team", JSON.stringify(state.team));
+      openShareModal();
+    };
+
+    window.copyGroupSummary = () => {
+      const teamText = state.team.map((m, i) => `${i + 1}. ${m.name} – ${m.role}`).join("\n");
+      const branchText = MINDMAP_DATA.branches.map(b =>
+        `• ${b.title}: ${b.children.map(c => c.title).join(", ")}`
+      ).join("\n");
+      const text =
+`[TRIỂN LÃM TIN HỌC] Sơ đồ tư duy: TRÍ TUỆ NHÂN TẠO (AI) & KỶ NGUYÊN SỐ
+-----------------------------------
+👥 Phân công nhóm:
+${teamText}
+
+🧠 4 Nhánh nội dung:
+${branchText}
+
+📎 Đã đính kèm đầy đủ trong file HTML:
+- Văn bản súc tích trên thẻ + bài viết chi tiết
+- 11 Hình ảnh & sơ đồ sắc nét
+- 4 Video ngắn tổng quan (tầm 2–3 phút) phát trực tiếp không chuyển tab
+- 2 Trang tính khảo sát & phân công (tự tính tổng, tải .CSV)
+
+👉 Các bạn tải file "so-do-tu-duy.html" về mở bằng Chrome/Edge để xem nhé!`;
+      navigator.clipboard.writeText(text).then(() => showToast("Đã sao chép tóm tắt nhóm để dán vào Zalo/Messenger!"));
+    };
+
+    window.copyShareStateLink = () => {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ team: state.team }))));
+      const shareUrl = `${location.href.split("#")[0]}#group=${payload}`;
+      navigator.clipboard.writeText(shareUrl).then(() => showToast("Đã sao chép liên kết trạng thái nhóm!"));
+    };
+
+    window.exportProjectJSON = () => {
+      const data = {
+        mindmap: MINDMAP_DATA,
+        spreadsheets: SPREADSHEETS,
+        team: state.team,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "so-do-tu-duy-trien-lam-tin-hoc.json";
+      a.click();
+      showToast("Đã xuất file JSON cho nhóm!");
+    };
+
+    // =========================================================================
+    // CHẾ ĐỘ THẺ LỚN 100% DỄ ĐỌC
+    // =========================================================================
+    function renderSummaryView() {
+      const container = document.getElementById("summaryContent");
+      let html = `
+        <div class="summary-hero">
+          <div>
+            <h2 style="margin:0 0 6px;font-size:21px;">📖 Chế độ Thẻ lớn (100% Dễ đọc &amp; Thuyết trình)</h2>
+            <p style="margin:0;opacity:0.95;font-size:14.5px;">Toàn bộ Văn bản, 11 Hình ảnh lớn, 4 Video ngắn (2–3 phút) và Trang tính trình bày rõ nét.</p>
+          </div>
+          <button class="btn" onclick="openShareModal()">🤝 Chia sẻ nhóm</button>
+        </div>
+        <div class="summary-grid">
+      `;
+
+      MINDMAP_DATA.branches.forEach(b => {
+        b.children.forEach(leaf => {
+          const imgCards = (leaf.images || []).map((img, idx) => `
+            <div class="summary-media-item ${img.isDiagram ? "is-diagram" : ""}" onclick="openNodeMedia('${b.id}','${leaf.id}','image',${idx})">
+              <img src="${img.url}" alt="${img.title}" referrerpolicy="no-referrer" />
+              <div class="summary-media-caption">
+                <span>🖼️ ${img.title}</span>
+                <span class="pill pill-img">Phóng to</span>
+              </div>
+            </div>
+          `).join("");
+
+          const vidCards = (leaf.videos || []).map((vid, idx) => `
+            <div class="summary-media-item" onclick="openNodeMedia('${b.id}','${leaf.id}','video',${idx})">
+              <div style="position:relative;">
+                <img src="${vid.thumb}" alt="${vid.title}" referrerpolicy="no-referrer" />
+                <div class="play-overlay" style="background:rgba(15,23,42,0.28);">
+                  <div class="play-btn-circle">▶</div>
+                </div>
+              </div>
+              <div class="summary-media-caption">
+                <span>🎬 ${vid.title}</span>
+                <span class="pill pill-video">Phát ngay</span>
+              </div>
+            </div>
+          `).join("");
+
+          html += `
+            <div class="summary-card" style="border-top:5px solid ${b.color};">
+              <span style="font-size:12px;font-weight:800;color:${b.color};text-transform:uppercase;">${b.title}</span>
+              <h3>${leaf.title}</h3>
+              ${(leaf.texts || []).map(t => `
+                <div style="margin:10px 0;">
+                  <strong style="font-size:14.5px;">📝 ${t.heading}</strong>
+                  <ul style="margin:6px 0 0;padding-left:20px;color:var(--text);">
+                    ${t.points.map(p => `<li>${p}</li>`).join("")}
+                  </ul>
+                </div>
+              `).join("")}
+              ${(imgCards || vidCards) ? `<div class="summary-media-grid">${imgCards}${vidCards}</div>` : ""}
+              ${(leaf.sheets || []).length ? `
+                <div class="attach-pills" style="margin-top:12px;">
+                  ${leaf.sheets.map(s => `<button class="pill pill-sheet" onclick="openSheetModal('${s.id}')">📊 ${s.title}</button>`).join("")}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        });
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // BỘ LỌC & KHỞI TẠO
+    // =========================================================================
+    document.querySelectorAll(".filter-pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".filter-pill").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        state.filter = btn.dataset.filter;
+        renderMindMap();
+      };
+    });
+
+    const summaryView = document.getElementById("summaryView");
+    document.getElementById("btnViewMap").onclick = () => {
+      document.getElementById("btnViewMap").classList.add("active");
+      document.getElementById("btnViewList").classList.remove("active");
+      summaryView.classList.remove("active");
+    };
+    document.getElementById("btnViewList").onclick = () => {
+      document.getElementById("btnViewList").classList.add("active");
+      document.getElementById("btnViewMap").classList.remove("active");
+      renderSummaryView();
+      summaryView.classList.add("active");
+    };
+
+    document.getElementById("btnTheme").onclick = () => {
+      document.body.classList.toggle("dark");
+      document.getElementById("btnTheme").textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+    };
+
+    if (location.hash.startsWith("#group=")) {
+      try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7)))));
+        if (Array.isArray(decoded.team)) {
+          state.team = decoded.team;
+          localStorage.setItem("tlth_team", JSON.stringify(state.team));
+        }
+      } catch (_) {}
+    }
+
+    renderMindMap();
+    fitToScreen();
+    window.addEventListener("resize", fitToScreen);
+  </script>
+</body>
+</html>
